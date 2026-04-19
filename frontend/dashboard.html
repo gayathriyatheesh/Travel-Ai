@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Travel AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --gold: #c9a84c; --gold-light: #e8c97a; --ink: #0d1117; --card: #131920; --white: #fff; --border: rgba(255,255,255,0.07); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); display: flex; min-height: 100vh; }
+
+  .sidebar { width: 240px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 28px 0; position: fixed; height: 100vh; z-index: 10; }
+  .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; color: var(--gold); padding: 0 24px 32px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo span { color: white; }
+  .sidebar-nav { padding: 20px 12px; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.5); text-decoration: none; font-size: 0.88rem; font-weight: 500; transition: all 0.2s; margin-bottom: 4px; }
+  .nav-item:hover, .nav-item.active { background: rgba(201,168,76,0.1); color: var(--gold); }
+  .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+  .sidebar-bottom { padding: 20px 12px; border-top: 1px solid var(--border); }
+
+  .main { margin-left: 240px; flex: 1; padding: 40px 48px; overflow-y: auto; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; }
+  .page-title { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; }
+  .page-sub { color: rgba(255,255,255,0.4); font-size: 0.88rem; margin-top: 2px; }
+
+  /* HERO BANNER */
+  .hero-banner { position: relative; height: 220px; border-radius: 20px; overflow: hidden; margin-bottom: 36px; }
+  .hero-banner-bg { position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1503220317375-aaad61436b1b?w=1400&q=80') center/cover no-repeat; }
+  .hero-banner-overlay { position: absolute; inset: 0; background: linear-gradient(to right, rgba(0,0,0,0.75) 40%, transparent 100%); }
+  .hero-banner-content { position: relative; z-index: 2; padding: 36px 40px; height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .hero-banner-content h2 { font-family: 'Playfair Display', serif; font-size: 1.8rem; font-weight: 700; margin-bottom: 8px; }
+  .hero-banner-content p { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
+
+  /* PLAN FORM */
+  .plan-card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 32px; margin-bottom: 36px; }
+  .plan-card h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; margin-bottom: 24px; color: var(--gold); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .input-group label { display: block; font-size: 0.78rem; font-weight: 500; color: rgba(255,255,255,0.5); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .input-group input { width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 12px 16px; color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+  .input-group input:focus { border-color: var(--gold); }
+  .input-group input::placeholder { color: rgba(255,255,255,0.2); }
+  .mood-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .mood-btn { padding: 9px 18px; border-radius: 50px; border: 1.5px solid rgba(255,255,255,0.1); background: transparent; color: rgba(255,255,255,0.6); font-family: 'DM Sans', sans-serif; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+  .mood-btn:hover, .mood-btn.selected { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08); }
+  .btn-plan { background: var(--gold); color: var(--ink); border: none; border-radius: 12px; padding: 13px 30px; font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; margin-top: 24px; transition: all 0.2s; }
+  .btn-plan:hover { background: var(--gold-light); transform: translateY(-1px); }
+
+  /* DESTINATIONS */
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; }
+  .dest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 40px; }
+  .dest-card { position: relative; height: 180px; border-radius: 16px; overflow: hidden; cursor: pointer; transition: transform 0.3s; }
+  .dest-card:hover { transform: translateY(-4px); }
+  .dest-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; display: block; }
+  .dest-card:hover .dest-img { transform: scale(1.07); }
+  .dest-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.75) 0%, transparent 55%); }
+  .dest-info { position: absolute; bottom: 14px; left: 14px; }
+  .dest-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 3px; }
+  .dest-tag { font-size: 0.72rem; color: var(--gold-light); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">Travel<span>AI</span></div>
+  <nav class="sidebar-nav">
+    <a href="dashboard.html" class="nav-item active"><span class="nav-icon">🏠</span> Dashboard</a>
+    <a href="chat.html" class="nav-item"><span class="nav-icon">🤖</span> AI Planner</a>
+    <a href="map.html" class="nav-item"><span class="nav-icon">📍</span> Map View</a>
+    <a href="hotels.html" class="nav-item"><span class="nav-icon">🏨</span> Hotels</a>
+    <a href="transport.html" class="nav-item"><span class="nav-icon">🚆</span> Transport</a>
+    <a href="bookings.html" class="nav-item"><span class="nav-icon">📋</span> My Bookings</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🚪</span> Logout</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="top-bar">
+    <div>
+      <div class="page-title">Plan Your Trip ✈️</div>
+      <div class="page-sub">Where do you want to go next?</div>
+    </div>
+  </div>
+
+  <div class="hero-banner">
+    <div class="hero-banner-bg"></div>
+    <div class="hero-banner-overlay"></div>
+    <div class="hero-banner-content">
+      <h2>Your next adventure awaits</h2>
+      <p>Enter your details below and let AI plan the perfect trip for you</p>
+    </div>
+  </div>
+
+  <div class="plan-card">
+    <h3>✦ New Trip Planner</h3>
+    <div class="form-grid">
+      <div class="input-group"><label>Destination</label><input type="text" id="location" placeholder="e.g. Goa, Delhi, Kerala"></div>
+      <div class="input-group"><label>Budget (₹)</label><input type="number" id="budget" placeholder="e.g. 15000"></div>
+      <div class="input-group"><label>Number of Days</label><input type="number" id="days" placeholder="e.g. 3" min="1"></div>
+    </div>
+    <div style="font-size:0.78rem;color:rgba(255,255,255,0.45);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px;font-weight:500;">Travel Mood</div>
+    <div class="mood-row">
+      <button class="mood-btn" onclick="selectMood(this,'Family')">👨‍👩‍👧 Family</button>
+      <button class="mood-btn" onclick="selectMood(this,'Couple')">💑 Couple</button>
+      <button class="mood-btn" onclick="selectMood(this,'Solo')">🧍 Solo</button>
+      <button class="mood-btn" onclick="selectMood(this,'Friends')">👫 Friends</button>
+      <button class="mood-btn" onclick="selectMood(this,'Elders')">👴 Elders</button>
+    </div>
+    <button class="btn-plan" onclick="goToChat()">Get AI Suggestions ✦</button>
+  </div>
+
+  <div class="section-header">
+    <div class="section-title">Popular Destinations</div>
+  </div>
+  <div class="dest-grid">
+    <div class="dest-card" onclick="quickSelect('Goa')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=600&q=80" alt="Goa">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Goa</div><div class="dest-tag">🌊 Beach · ₹20,000</div></div>
+    </div>
+    <div class="dest-card" onclick="quickSelect('Delhi')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1548013146-72479768bada?w=600&q=80" alt="Delhi">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Delhi</div><div class="dest-tag">🕌 Heritage · ₹15,000</div></div>
+    </div>
+    <div class="dest-card" onclick="quickSelect('Kerala')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=600&q=80" alt="Kerala">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Kerala</div><div class="dest-tag">🌴 Nature · ₹18,000</div></div>
+    </div>
+    <div class="dest-card" onclick="quickSelect('Rajasthan')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1477587458883-47145ed94245?w=600&q=80" alt="Rajasthan">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Rajasthan</div><div class="dest-tag">🏰 Royal · ₹22,000</div></div>
+    </div>
+    <div class="dest-card" onclick="quickSelect('Manali')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?w=600&q=80" alt="Manali">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Manali</div><div class="dest-tag">🏔️ Mountains · ₹25,000</div></div>
+    </div>
+    <div class="dest-card" onclick="quickSelect('Mumbai')">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?w=600&q=80" alt="Mumbai">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Mumbai</div><div class="dest-tag">🌆 City · ₹18,000</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let selectedMood = "";
+function selectMood(btn, mood) {
+  document.querySelectorAll(".mood-btn").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected"); selectedMood = mood;
+}
+function quickSelect(place) { document.getElementById("location").value = place; }
+function goToChat() {
+  const location = document.getElementById("location").value.trim();
+  const budget = document.getElementById("budget").value.trim();
+  const days = document.getElementById("days").value.trim();
+  if (!location) { alert("Please enter a destination!"); return; }
+  localStorage.setItem("location", location);
+  localStorage.setItem("budget", budget || "10000");
+  localStorage.setItem("days", days || "3");
+  localStorage.setItem("mood", selectedMood || "Solo");
+  window.location.href = "chat.html";
+}
+</script>
+</body>
+</html>

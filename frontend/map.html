@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Map View — Travel AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --gold: #c9a84c; --gold-light: #e8c97a; --ink: #0d1117; --card: #131920; --white: #fff; --border: rgba(255,255,255,0.07); }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); height: 100vh; display: flex; overflow: hidden; }
+
+  .sidebar { width: 240px; background: var(--card); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 28px 0; position: fixed; height: 100vh; z-index: 100; }
+  .sidebar-logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; color: var(--gold); padding: 0 24px 32px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo span { color: white; }
+  .sidebar-nav { padding: 20px 12px; flex: 1; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; color: rgba(255,255,255,0.5); text-decoration: none; font-size: 0.88rem; font-weight: 500; transition: all 0.2s; margin-bottom: 4px; }
+  .nav-item:hover, .nav-item.active { background: rgba(201,168,76,0.1); color: var(--gold); }
+  .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+  .sidebar-bottom { padding: 20px 12px; border-top: 1px solid var(--border); }
+
+  .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; height: 100vh; }
+  .map-header { padding: 16px 28px; border-bottom: 1px solid var(--border); background: var(--card); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .map-header h2 { font-family: 'Playfair Display', serif; font-size: 1.2rem; }
+  .search-bar { display: flex; gap: 10px; }
+  .search-bar input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 9px 16px; color: var(--white); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; outline: none; width: 200px; transition: border-color 0.2s; }
+  .search-bar input:focus { border-color: var(--gold); }
+  .search-bar input::placeholder { color: rgba(255,255,255,0.25); }
+  .search-bar button { background: var(--gold); color: var(--ink); border: none; border-radius: 10px; padding: 9px 20px; font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: all 0.2s; }
+  .search-bar button:hover { background: var(--gold-light); }
+
+  .dest-chips { display: flex; gap: 8px; padding: 10px 28px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; flex-shrink: 0; }
+  .chip { padding: 5px 14px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.1); background: transparent; color: rgba(255,255,255,0.55); font-family: 'DM Sans', sans-serif; font-size: 0.78rem; cursor: pointer; transition: all 0.2s; }
+  .chip:hover, .chip.active { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08); }
+
+  .map-body { flex: 1; display: flex; overflow: hidden; }
+  #map { flex: 1; z-index: 1; }
+
+  .leaflet-container { background: #0a1628 !important; }
+  .leaflet-popup-content-wrapper { background: #1a2235; border: 1px solid rgba(201,168,76,0.3); border-radius: 12px; color: white; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+  .leaflet-popup-tip { background: #1a2235; }
+  .leaflet-popup-content { margin: 14px 18px; font-family: 'DM Sans', sans-serif; }
+  .popup-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; color: #c9a84c; margin-bottom: 6px; }
+  .popup-info { font-size: 0.82rem; color: rgba(255,255,255,0.65); line-height: 1.6; }
+  .popup-link { display: inline-block; margin-top: 10px; color: #c9a84c; font-size: 0.8rem; text-decoration: none; border: 1px solid rgba(201,168,76,0.3); padding: 4px 12px; border-radius: 6px; }
+
+  .side-panel { width: 290px; background: var(--card); border-left: 1px solid var(--border); overflow-y: auto; padding: 20px; flex-shrink: 0; }
+  .side-panel::-webkit-scrollbar { width: 4px; }
+  .side-panel::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 2px; }
+  .panel-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; margin-bottom: 16px; }
+  .dest-info-card { background: rgba(201,168,76,0.06); border: 1px solid rgba(201,168,76,0.15); border-radius: 12px; padding: 14px; margin-bottom: 16px; display: none; }
+  .dest-info-name { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
+  .dest-info-sub { font-size: 0.78rem; color: rgba(255,255,255,0.45); }
+  .schedule-item { background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; transition: border-color 0.2s; cursor: pointer; }
+  .schedule-item:hover { border-color: rgba(201,168,76,0.25); }
+  .schedule-day { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.8px; color: var(--gold); font-weight: 600; margin-bottom: 5px; }
+  .schedule-text { font-size: 0.83rem; color: rgba(255,255,255,0.7); line-height: 1.5; }
+  .links-row { display: flex; gap: 8px; margin-top: 10px; }
+  .map-link { font-size: 0.73rem; padding: 4px 10px; border-radius: 6px; background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.5); text-decoration: none; transition: all 0.2s; }
+  .map-link:hover { background: rgba(201,168,76,0.1); color: var(--gold); }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-logo">Travel<span>AI</span></div>
+  <nav class="sidebar-nav">
+    <a href="dashboard.html" class="nav-item"><span class="nav-icon">🏠</span> Dashboard</a>
+    <a href="chat.html" class="nav-item"><span class="nav-icon">🤖</span> AI Planner</a>
+    <a href="map.html" class="nav-item active"><span class="nav-icon">📍</span> Map View</a>
+    <a href="hotels.html" class="nav-item"><span class="nav-icon">🏨</span> Hotels</a>
+    <a href="transport.html" class="nav-item"><span class="nav-icon">🚆</span> Transport</a>
+    <a href="bookings.html" class="nav-item"><span class="nav-icon">📋</span> My Bookings</a>
+  </nav>
+  <div class="sidebar-bottom">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🚪</span> Logout</a>
+  </div>
+</div>
+
+<div class="main">
+  <div class="map-header">
+    <h2>📍 Travel Map</h2>
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search destination...">
+      <button onclick="searchDestination()">Search</button>
+    </div>
+  </div>
+
+  <div class="dest-chips">
+    <button class="chip" onclick="goTo(event,'Goa',15.2993,74.1240)">🌊 Goa</button>
+    <button class="chip" onclick="goTo(event,'Delhi',28.6139,77.2090)">🕌 Delhi</button>
+    <button class="chip" onclick="goTo(event,'Kerala',10.8505,76.2711)">🌴 Kerala</button>
+    <button class="chip" onclick="goTo(event,'Rajasthan',27.0238,74.2179)">🏰 Rajasthan</button>
+    <button class="chip" onclick="goTo(event,'Manali',32.2432,77.1892)">🏔️ Manali</button>
+    <button class="chip" onclick="goTo(event,'Mumbai',19.0760,72.8777)">🌆 Mumbai</button>
+    <button class="chip" onclick="goTo(event,'Agra',27.1767,78.0081)">🕍 Agra</button>
+    <button class="chip" onclick="goTo(event,'Jaipur',26.9124,75.7873)">🎪 Jaipur</button>
+  </div>
+
+  <div class="map-body">
+    <div id="map"></div>
+    <div class="side-panel">
+      <div class="dest-info-card" id="destInfoCard"></div>
+      <div class="panel-title" id="panelTitle">Select a destination</div>
+      <div id="scheduleList"><p style="color:rgba(255,255,255,0.3);font-size:0.85rem;line-height:1.6">Click a destination chip above or search to see the travel schedule.</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const destinations = {
+  "Goa":       { lat:15.2993, lng:74.1240, tag:"Beach Paradise",   emoji:"🌊", desc:"Famous for beaches, nightlife & Portuguese heritage" },
+  "Delhi":     { lat:28.6139, lng:77.2090, tag:"Historic Capital",  emoji:"🕌", desc:"India's capital with Mughal monuments & modern culture" },
+  "Kerala":    { lat:10.8505, lng:76.2711, tag:"God's Own Country", emoji:"🌴", desc:"Backwaters, hill stations & tropical beaches" },
+  "Rajasthan": { lat:27.0238, lng:74.2179, tag:"Land of Kings",     emoji:"🏰", desc:"Royal forts, palaces & the Thar Desert" },
+  "Manali":    { lat:32.2432, lng:77.1892, tag:"Mountain Retreat",  emoji:"🏔️", desc:"Snow-capped peaks, adventure sports & valleys" },
+  "Mumbai":    { lat:19.0760, lng:72.8777, tag:"City of Dreams",    emoji:"🌆", desc:"Financial capital, Bollywood & iconic street food" },
+  "Agra":      { lat:27.1767, lng:78.0081, tag:"Taj Mahal City",    emoji:"🕍", desc:"Home of the Taj Mahal & Mughal architecture" },
+  "Jaipur":    { lat:26.9124, lng:75.7873, tag:"Pink City",         emoji:"🎪", desc:"Amber Fort, Hawa Mahal & vibrant bazaars" }
+};
+
+const activities = [
+  "Visit famous landmarks & historical sites",
+  "Explore local markets & street food",
+  "Nature walk + sunset viewing",
+  "Day trip to nearby attractions",
+  "Museum & cultural experiences",
+  "Adventure activities & local experiences",
+  "Shopping & relaxation day"
+];
+
+const goldIcon = L.divIcon({
+  className: '',
+  html: `<div style="background:#c9a84c;width:14px;height:14px;border-radius:50%;border:3px solid white;box-shadow:0 0 10px rgba(201,168,76,0.8)"></div>`,
+  iconSize: [14,14], iconAnchor: [7,7]
+});
+
+const map = L.map('map', { zoomControl: false }).setView([20.5937, 78.9629], 5);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '© CARTO', maxZoom: 19 }).addTo(map);
+L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+Object.entries(destinations).forEach(([name, d]) => {
+  L.marker([d.lat, d.lng], { icon: goldIcon }).addTo(map)
+    .bindPopup(`<div class="popup-title">${d.emoji} ${name}</div><div class="popup-info"><strong style="color:rgba(255,255,255,0.8)">${d.tag}</strong><br>${d.desc}</div><a class="popup-link" href="https://www.google.com/maps/search/${encodeURIComponent(name+' India')}" target="_blank">📍 Open in Google Maps</a>`)
+    .on('click', () => showSchedule(name, parseInt(localStorage.getItem("days")||"3")));
+});
+
+function goTo(e, name, lat, lng) {
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  e.target.classList.add('active');
+  map.flyTo([lat, lng], 10, { duration: 1.2 });
+  showSchedule(name, parseInt(localStorage.getItem("days")||"3"));
+}
+
+function showSchedule(place, days) {
+  const d = destinations[place];
+  const card = document.getElementById("destInfoCard");
+  if (d) {
+    card.style.display = "block";
+    card.innerHTML = `<div class="dest-info-name">${d.emoji} ${place}</div><div class="dest-info-sub">${d.tag} · ${d.desc}</div>`;
+  }
+  document.getElementById("panelTitle").textContent = `${place} — ${days} Day Plan`;
+  document.getElementById("scheduleList").innerHTML = Array.from({length: days}, (_,i) => `
+    <div class="schedule-item">
+      <div class="schedule-day">Day ${i+1}</div>
+      <div class="schedule-text">📍 ${place} — ${activities[i % activities.length]}</div>
+      <div class="links-row">
+        <a class="map-link" href="https://www.google.com/maps/search/${encodeURIComponent(place)}" target="_blank">📍 Maps</a>
+        <a class="map-link" href="https://www.google.com/search?q=${encodeURIComponent(place+' tourist places')}" target="_blank">🔍 Search</a>
+      </div>
+    </div>`).join("");
+}
+
+function searchDestination() {
+  const query = document.getElementById("searchInput").value.trim();
+  if (!query) return;
+  const match = Object.entries(destinations).find(([name]) => name.toLowerCase() === query.toLowerCase());
+  if (match) {
+    const [name, d] = match;
+    map.flyTo([d.lat, d.lng], 10, { duration: 1.2 });
+    showSchedule(name, parseInt(localStorage.getItem("days")||"3"));
+  } else {
+    fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query+' India')}&format=json&limit=1`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.length) {
+          const {lat, lon} = data[0];
+          map.flyTo([lat, lon], 10, { duration: 1.2 });
+          L.marker([lat, lon], {icon: goldIcon}).addTo(map)
+            .bindPopup(`<div class="popup-title">📍 ${query}</div>`).openPopup();
+          showSchedule(query, parseInt(localStorage.getItem("days")||"3"));
+        } else { alert("Destination not found!"); }
+      });
+  }
+}
+
+// Auto-load from previous page
+const saved = localStorage.getItem("location");
+if (saved) {
+  document.getElementById("searchInput").value = saved;
+  const m = Object.entries(destinations).find(([n]) => n.toLowerCase() === saved.toLowerCase());
+  if (m) setTimeout(() => { map.flyTo([m[1].lat, m[1].lng], 10); showSchedule(m[0], parseInt(localStorage.getItem("days")||"3")); }, 600);
+}
+
+document.getElementById("searchInput").addEventListener("keydown", e => { if(e.key==="Enter") searchDestination(); });
+</script>
+</body>
+</html>

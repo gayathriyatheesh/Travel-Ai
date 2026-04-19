@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Travel AI — Your Smart Journey Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --gold: #c9a84c; --gold-light: #e8c97a; --ink: #0d1117; --white: #ffffff; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--ink); color: var(--white); overflow-x: hidden; }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 60px;
+    background: rgba(0,0,0,0.3); backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 900; color: var(--gold); }
+  .logo span { color: var(--white); }
+  .nav-links { display: flex; align-items: center; gap: 28px; }
+  .nav-links a { color: rgba(255,255,255,0.8); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--gold); }
+  .btn-nav { background: var(--gold) !important; color: var(--ink) !important; padding: 9px 22px; border-radius: 50px; font-weight: 700 !important; }
+  .btn-nav-outline { border: 1.5px solid rgba(255,255,255,0.4) !important; padding: 8px 20px; border-radius: 50px; }
+
+  /* HERO */
+  .hero { height: 100vh; position: relative; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=1800&q=80') center/cover no-repeat; animation: slowZoom 20s ease-in-out infinite alternate; }
+  @keyframes slowZoom { from { transform: scale(1.05); } to { transform: scale(1.12); } }
+  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.55) 60%, rgba(0,0,0,0.75) 100%); }
+  .hero-content { position: relative; z-index: 2; max-width: 820px; padding: 0 24px; }
+  .hero-badge { display: inline-block; background: rgba(201,168,76,0.2); border: 1px solid rgba(201,168,76,0.4); color: var(--gold-light); padding: 6px 20px; border-radius: 50px; font-size: 0.78rem; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 28px; animation: fadeUp 0.8s ease both; }
+  h1 { font-family: 'Playfair Display', serif; font-size: clamp(3.5rem, 7vw, 6rem); font-weight: 900; line-height: 1.05; margin-bottom: 24px; text-shadow: 0 2px 20px rgba(0,0,0,0.5); animation: fadeUp 0.8s ease 0.1s both; }
+  h1 em { font-style: normal; color: var(--gold); }
+  .hero-sub { font-size: 1.1rem; color: rgba(255,255,255,0.8); max-width: 500px; margin: 0 auto 44px; line-height: 1.7; font-weight: 300; animation: fadeUp 0.8s ease 0.2s both; }
+  .hero-buttons { display: flex; gap: 16px; justify-content: center; animation: fadeUp 0.8s ease 0.3s both; }
+  .btn-primary { background: var(--gold); color: var(--ink); padding: 15px 38px; border-radius: 50px; font-weight: 700; font-size: 1rem; text-decoration: none; transition: all 0.2s; }
+  .btn-primary:hover { background: var(--gold-light); transform: translateY(-2px); box-shadow: 0 10px 30px rgba(201,168,76,0.4); }
+  .btn-outline { border: 2px solid rgba(255,255,255,0.5); color: var(--white); padding: 15px 38px; border-radius: 50px; font-weight: 500; font-size: 1rem; text-decoration: none; transition: all 0.2s; }
+  .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+  .scroll-hint { position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%); z-index: 2; color: rgba(255,255,255,0.4); font-size: 0.75rem; letter-spacing: 1px; text-transform: uppercase; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: fadeUp 1s ease 0.6s both; }
+  .scroll-line { width: 1px; height: 40px; background: linear-gradient(to bottom, rgba(255,255,255,0.5), transparent); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* DESTINATIONS */
+  .section { padding: 90px 60px; }
+  .section-label { font-size: 0.75rem; letter-spacing: 2px; text-transform: uppercase; color: var(--gold); margin-bottom: 10px; }
+  .section-title { font-family: 'Playfair Display', serif; font-size: 2.4rem; font-weight: 700; margin-bottom: 48px; }
+  .strip-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 36px; }
+  .strip-header .section-title { margin-bottom: 0; }
+
+  .dest-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 260px 260px; gap: 16px; }
+  .dest-card { position: relative; border-radius: 18px; overflow: hidden; cursor: pointer; transition: transform 0.3s; }
+  .dest-card:hover { transform: translateY(-5px); }
+  .dest-card:first-child { grid-row: span 2; }
+  .dest-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s; display: block; }
+  .dest-card:hover .dest-img { transform: scale(1.06); }
+  .dest-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 55%); }
+  .dest-info { position: absolute; bottom: 18px; left: 18px; }
+  .dest-name { font-family: 'Playfair Display', serif; font-size: 1.4rem; font-weight: 700; margin-bottom: 5px; }
+  .dest-tag { display: inline-block; background: rgba(201,168,76,0.25); border: 1px solid rgba(201,168,76,0.35); color: var(--gold-light); padding: 3px 10px; border-radius: 50px; font-size: 0.72rem; }
+
+  /* FEATURES */
+  .features-bg { background: #080c12; }
+  .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .feature-card { border-radius: 18px; overflow: hidden; position: relative; height: 230px; cursor: pointer; }
+  .feature-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s; display: block; }
+  .feature-card:hover .feature-img { transform: scale(1.07); }
+  .feature-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.5); display: flex; flex-direction: column; justify-content: flex-end; padding: 24px; transition: background 0.3s; }
+  .feature-card:hover .feature-overlay { background: rgba(0,0,0,0.35); }
+  .feature-icon { font-size: 1.8rem; margin-bottom: 8px; }
+  .feature-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 4px; }
+  .feature-desc { font-size: 0.8rem; color: rgba(255,255,255,0.65); line-height: 1.5; }
+
+  /* CTA */
+  .cta-section { position: relative; height: 480px; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+  .cta-bg { position: absolute; inset: 0; background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1800&q=80') center/cover no-repeat; }
+  .cta-overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.62); }
+  .cta-content { position: relative; z-index: 2; }
+  .cta-content h2 { font-family: 'Playfair Display', serif; font-size: 3rem; font-weight: 700; margin-bottom: 14px; }
+  .cta-content p { color: rgba(255,255,255,0.7); margin-bottom: 36px; font-size: 1.05rem; }
+
+  footer { background: #060910; border-top: 1px solid rgba(255,255,255,0.06); padding: 28px 60px; display: flex; justify-content: space-between; align-items: center; color: rgba(255,255,255,0.3); font-size: 0.85rem; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Travel<span>AI</span></div>
+  <div class="nav-links">
+    <a href="#">Home</a>
+    <a href="#">Explore</a>
+    <a href="#">Contact</a>
+    <a href="register.html" class="btn-nav-outline">Register</a>
+    <a href="login.html" class="btn-nav">Login</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <div class="hero-badge">✦ AI-Powered Travel Planning</div>
+    <h1>Journey Smarter,<br>Travel <em>Better</em></h1>
+    <p class="hero-sub">Plan your perfect trip with AI. Get personalized itineraries, hotel picks, and transport options — all in one place.</p>
+    <div class="hero-buttons">
+      <a href="register.html" class="btn-primary">Start Planning ✦</a>
+      <a href="login.html" class="btn-outline">Login to Continue</a>
+    </div>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div>Scroll</div>
+</section>
+
+<section class="section">
+  <div class="strip-header">
+    <div>
+      <div class="section-label">Top Picks</div>
+      <div class="section-title">Popular Destinations</div>
+    </div>
+    <a href="register.html" style="color:var(--gold);text-decoration:none;font-size:0.9rem">View all →</a>
+  </div>
+  <div class="dest-grid">
+    <div class="dest-card">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?w=800&q=80" alt="Goa">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Goa</div><span class="dest-tag">🌊 Beach</span></div>
+    </div>
+    <div class="dest-card">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1548013146-72479768bada?w=800&q=80" alt="Delhi">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Delhi</div><span class="dest-tag">🕌 Heritage</span></div>
+    </div>
+    <div class="dest-card">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?w=800&q=80" alt="Kerala">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Kerala</div><span class="dest-tag">🌴 Nature</span></div>
+    </div>
+    <div class="dest-card">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1477587458883-47145ed94245?w=800&q=80" alt="Rajasthan">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Rajasthan</div><span class="dest-tag">🏰 Royal</span></div>
+    </div>
+    <div class="dest-card">
+      <img class="dest-img" src="https://images.unsplash.com/photo-1529253355930-ddbe423a2ac7?w=800&q=80" alt="Manali">
+      <div class="dest-overlay"></div>
+      <div class="dest-info"><div class="dest-name">Manali</div><span class="dest-tag">🏔️ Mountains</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="section features-bg">
+  <div class="section-label">What We Offer</div>
+  <div class="section-title">Everything for your journey</div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1488085061387-422e29b40080?w=800&q=80" alt="AI Planning">
+      <div class="feature-overlay"><div class="feature-icon">🤖</div><div class="feature-title">AI Trip Planner</div><div class="feature-desc">Personalized day-by-day itineraries based on your mood and budget</div></div>
+    </div>
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=800&q=80" alt="Hotels">
+      <div class="feature-overlay"><div class="feature-icon">🏨</div><div class="feature-title">Hotel Finder</div><div class="feature-desc">Curated hotels at your destination with real pricing and ratings</div></div>
+    </div>
+    <div class="feature-card">
+      <img class="feature-img" src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?w=800&q=80" alt="Transport">
+      <div class="feature-overlay"><div class="feature-icon">🚆</div><div class="feature-title">Transport Options</div><div class="feature-desc">Compare flights, trains and buses — pick what fits your budget</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="cta-bg"></div>
+  <div class="cta-overlay"></div>
+  <div class="cta-content">
+    <h2>Ready for your next adventure?</h2>
+    <p>Join thousands of smart travelers using Travel AI</p>
+    <a href="register.html" class="btn-primary">Get Started Free ✦</a>
+  </div>
+</section>
+
+<footer>
+  <div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--gold)">Travel<span style="color:rgba(255,255,255,0.3)">AI</span></div>
+  <div>© 2025 Travel AI. Built for smart travelers.</div>
+</footer>
+
+</body>
+</html>
